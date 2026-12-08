@@ -61,11 +61,17 @@ final class Loader {
 	 */
 	public static $labels = [
 		'announcements' => [
-			'notice_link_label' => 'See the Offer',
-			'max_savings'       => 'Our biggest sale of the year: <strong>Up to %s OFF on our products!</strong>  Don\'t miss this limited-time offer.',
-			'black_friday'      => 'Black Friday Sale',
-			'time_left'         => '%s left',
-			'dont_show_again'   => 'Don\'t show again',
+			'notice_link_label'     => 'See the Offer',
+			'max_savings'           => 'Our biggest sale of the year: <strong>Up to %s OFF on our products!</strong>  Don\'t miss this limited-time offer.',
+			'black_friday'          => 'Black Friday Sale',
+			'holiday'               => 'Christmas & New Year Sale',
+			'holiday_message'       => 'Our holiday sale is live: <strong>big savings on all our products until January 6.</strong> Start the new year with a better site.',
+			'unlicensed_title'      => '%s isn\'t getting updates',
+			'unlicensed_message'    => 'It\'s running without an active license, so new features and security fixes are passing you by. <strong>Our %s is the cheapest time to fix that.</strong>',
+			'unlicensed_link_label' => 'Get My License',
+			'one_time_offer'        => 'One time offer',
+			'time_left'             => '%s left',
+			'dont_show_again'       => 'Don\'t show again',
 		],
 		'uninstall'     => [
 			'heading_plugin' => 'What\'s wrong?',

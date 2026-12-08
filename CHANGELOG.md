@@ -1,3 +1,12 @@
+# [Version 1.0.7] - 2026-12-08
+* Feature - Christmas & New Year sale notice, December 14 to January 6.
+* Feature - Sale notices are hidden when any ThemeGrill pro product has an active license.
+* Feature - Pro products without an active license get a notice to grab a license in the sale.
+* Tweak - Sale notices show only to administrators.
+* Tweak - Sale notice badge now reads "One time offer".
+* Tweak - Sale notice layout, with the close button at the top right.
+* Fix - Sale notice could not be closed on product pages.
+
 # [Version 1.0.6] - 2026-11-27
 * Tweak - Black Friday notice now runs until December 4 with "Up to 45% OFF".
 * Tweak - Closing the Black Friday notice hides it for two days instead of the year.
