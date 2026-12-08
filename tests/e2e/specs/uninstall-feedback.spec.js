@@ -79,7 +79,9 @@ test.describe('Plugin deactivation feedback popup', () => {
 		const textarea = popup.locator('li.is-selected textarea');
 		const cases = [
 			['broken <br>', 6],
-			['<script>alert(1)</script>abc', 3],
+			['<script>alert(1)</script>abc', 0],
+			['abcdefgh <a title=">">', 8],
+			['%%4141abcdefg', 7],
 			['abc%20%41%42%43de', 5],
 		];
 		for (const [text, count] of cases) {

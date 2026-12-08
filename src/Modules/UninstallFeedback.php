@@ -762,12 +762,14 @@ class UninstallFeedback extends AbstractModule {
 						}
 					}
 
-					// Mirror sanitize_textarea_field(): drop complete tags, script/style blocks and %xx octets.
+					// Deliberately under-counts what sanitize_textarea_field() keeps, so the client count never exceeds the server one:
+					// everything from the first tag-like '<' is ignored (quoted '>' makes exact tag matching unreliable) and %xx octets are removed repeatedly.
 					function stripLikeServer(value) {
-						return value
-							.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-							.replace(/<[^\s<][^>]*>/g, '')
-							.replace(/%[a-f0-9]{2}/gi, '');
+						var out = value.replace(/<(?=\S)[\s\S]*$/, '');
+						while (/%[a-f0-9]{2}/i.test(out)) {
+							out = out.replace(/%[a-f0-9]{2}/gi, '');
+						}
+						return out;
 					}
 
 					// Non-whitespace characters, counted per code point. The whitespace set must stay identical to the server one (see post_deactivate).

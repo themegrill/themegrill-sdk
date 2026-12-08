@@ -315,6 +315,8 @@ class UninstallFeedback_Test extends WP_UnitTestCase {
 			'tag'            => array( 'broken <br>' ),
 			'script block'   => array( '<script>alert(1)</script>abc' ),
 			'percent octets' => array( 'abc%20%41%42%43de' ),
+			'nested octets'  => array( '%%4141abcdefg' ),
+			'quoted gt'      => array( 'abcdefgh <a title=">">' ),
 		);
 	}
 
