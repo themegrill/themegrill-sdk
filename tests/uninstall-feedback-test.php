@@ -249,6 +249,42 @@ class UninstallFeedback_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Characters the browser and the server must both treat as whitespace.
+	 *
+	 * @dataProvider unicode_whitespace
+	 *
+	 * @param string $space Whitespace character.
+	 */
+	public function test_other_unicode_whitespace_is_not_counted( $space ) {
+		$response = $this->send_feedback(
+			array(
+				'id'   => '999',
+				'msg'  => 'abcdefghi' . $space,
+				'type' => 'plugin',
+				'key'  => 'sample_plugin',
+			)
+		);
+
+		$this->assertFalse( $response['success'] );
+		$this->assertSame( 0, $this->api_calls );
+	}
+
+	/**
+	 * Whitespace characters where JS and PCRE defaults used to disagree.
+	 *
+	 * @return array
+	 */
+	public function unicode_whitespace() {
+		return array(
+			'next line'         => array( "\u{0085}" ),
+			'zero width nbsp'   => array( "\u{FEFF}" ),
+			'no-break space'    => array( "\u{00A0}" ),
+			'ideographic space' => array( "\u{3000}" ),
+			'line separator'    => array( "\u{2028}" ),
+		);
+	}
+
+	/**
 	 * A missing comment on "Other" is rejected.
 	 */
 	public function test_other_without_comment_is_rejected() {

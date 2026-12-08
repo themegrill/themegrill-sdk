@@ -64,6 +64,16 @@ test.describe('Plugin deactivation feedback popup', () => {
 		await expect(submit).toBeDisabled();
 	});
 
+	test('whitespace such as U+0085 and U+FEFF is not counted, like on the server', async () => {
+		await popup.getByText(OTHER_LABEL).click();
+		const textarea = popup.locator('li.is-selected textarea');
+		for (const space of ['\u0085', '\uFEFF', '\u00A0', '\u3000']) {
+			await textarea.fill('abcdefghi' + space);
+			await expect(popup.locator('.tgsdk-char-counter')).toHaveText('* 9/10 characters');
+			await expect(submit).toBeDisabled();
+		}
+	});
+
 	test('pasted text is counted', async ({ page }) => {
 		await popup.getByText(OTHER_LABEL).click();
 		await page.evaluate(() => navigator.clipboard.writeText('pasted text here'));
