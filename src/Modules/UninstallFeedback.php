@@ -762,9 +762,17 @@ class UninstallFeedback extends AbstractModule {
 						}
 					}
 
-					// Non-whitespace characters, counted per code point. The whitespace set must stay identical to the server one (see MIN_OTHER_CHARS check in post_deactivate).
+					// Mirror sanitize_textarea_field(): drop complete tags, script/style blocks and %xx octets.
+					function stripLikeServer(value) {
+						return value
+							.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+							.replace(/<[^\s<][^>]*>/g, '')
+							.replace(/%[a-f0-9]{2}/gi, '');
+					}
+
+					// Non-whitespace characters, counted per code point. The whitespace set must stay identical to the server one (see post_deactivate).
 					function countChars(value) {
-						return Array.from(value.replace(/[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+/g, '')).length;
+						return Array.from(stripLikeServer(value).replace(/[\u0009-\u000D\u0020\u0085\u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]+/g, '')).length;
 					}
 
 					function refreshState() {
@@ -930,7 +938,7 @@ class UninstallFeedback extends AbstractModule {
 		$comment  = isset( $_POST['msg'] ) ? sanitize_textarea_field( wp_unslash( $_POST['msg'] ) ) : '';
 		$is_theme = isset( $_POST['type'] ) && 'theme' === $_POST['type'];
 
-		// The theme drawer keeps its own rules; for plugins the catch-all needs a real answer. Keep the whitespace set in sync with countChars() in the popup JS.
+		// The theme drawer keeps its own rules; for plugins the catch-all needs a real answer. Keep the whitespace set and the stripping in sync with countChars() in the popup JS.
 		if ( ! $is_theme && self::OTHER_OPTION_ID === (int) $id && mb_strlen( (string) preg_replace( '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+/u', '', $comment ) ) < self::MIN_OTHER_CHARS ) {
 			wp_send_json_error();
 

@@ -74,6 +74,23 @@ test.describe('Plugin deactivation feedback popup', () => {
 		}
 	});
 
+	test('tags and %xx octets are not counted, like on the server', async () => {
+		await popup.getByText(OTHER_LABEL).click();
+		const textarea = popup.locator('li.is-selected textarea');
+		const cases = [
+			['broken <br>', 6],
+			['<script>alert(1)</script>abc', 3],
+			['abc%20%41%42%43de', 5],
+		];
+		for (const [text, count] of cases) {
+			await textarea.fill(text);
+			await expect(popup.locator('.tgsdk-char-counter')).toHaveText(`* ${count}/10 characters`);
+			await expect(submit).toBeDisabled();
+		}
+		await textarea.fill('plain text that is long enough <b>bold</b>');
+		await expect(submit).toBeEnabled();
+	});
+
 	test('pasted text is counted', async ({ page }) => {
 		await popup.getByText(OTHER_LABEL).click();
 		await page.evaluate(() => navigator.clipboard.writeText('pasted text here'));

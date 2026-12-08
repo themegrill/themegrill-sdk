@@ -285,6 +285,40 @@ class UninstallFeedback_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tags and percent-encoded octets are removed by sanitizing, so they must not count.
+	 *
+	 * @dataProvider stripped_input
+	 *
+	 * @param string $msg Raw comment.
+	 */
+	public function test_other_ignores_stripped_markup( $msg ) {
+		$response = $this->send_feedback(
+			array(
+				'id'   => '999',
+				'msg'  => $msg,
+				'type' => 'plugin',
+				'key'  => 'sample_plugin',
+			)
+		);
+
+		$this->assertFalse( $response['success'] );
+		$this->assertSame( 0, $this->api_calls );
+	}
+
+	/**
+	 * Inputs that look long in the browser but are short once sanitized.
+	 *
+	 * @return array
+	 */
+	public function stripped_input() {
+		return array(
+			'tag'            => array( 'broken <br>' ),
+			'script block'   => array( '<script>alert(1)</script>abc' ),
+			'percent octets' => array( 'abc%20%41%42%43de' ),
+		);
+	}
+
+	/**
 	 * A missing comment on "Other" is rejected.
 	 */
 	public function test_other_without_comment_is_rejected() {
