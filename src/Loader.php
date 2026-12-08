@@ -68,10 +68,13 @@ final class Loader {
 			'dont_show_again'   => 'Don\'t show again',
 		],
 		'uninstall'     => [
-			'heading_plugin' => 'What\'s wrong?',
+			'heading_plugin' => 'Quick feedback before you go',
 			'heading_theme'  => 'What does not work for you in {theme}?',
 			'submit'         => 'Submit',
 			'cta_info'       => 'What info do we collect?',
+			'time_note'      => 'Takes about 10 seconds',
+			'char_counter'   => '* %1$s/%2$s characters',
+			'close'          => 'Close',
 			'button_submit'  => 'Submit &amp; Deactivate',
 			'button_cancel'  => 'Skip &amp; Deactivate',
 			'disclosure'     => [
@@ -79,25 +82,25 @@ final class Loader {
 				'version' => '%s %s version %s %s %s %s',
 				'website' => '%sCurrent website:%s %s %s %s',
 				'usage'   => '%sUsage time:%s %s %s%s',
-				'reason'  => '%s Uninstall reason %s %s Selected reason from the above survey %s ',
+				'reason'  => '%s Uninstall reason %s %s Selected reason and any comment you write in the above survey %s ',
 			],
 
 			'options'        => [
 				'id3'   => [
 					'title'       => 'I found a better plugin',
-					'placeholder' => 'What\'s the plugin\'s name?',
+					'placeholder' => 'Which plugin? (optional)',
 				],
 				'id4'   => [
 					'title'       => 'I could not get the plugin to work',
-					'placeholder' => 'What problem are you experiencing?',
+					'placeholder' => 'What went wrong? (optional)',
 				],
 				'id5'   => [
 					'title'       => 'I no longer need the plugin',
-					'placeholder' => 'If you could improve one thing about our product, what would it be?',
+					'placeholder' => 'Anything else we should know? (optional)',
 				],
 				'id6'   => [
 					'title'       => 'It\'s a temporary deactivation. I\'m just debugging an issue.',
-					'placeholder' => 'What problem are you experiencing?',
+					'placeholder' => 'Anything else we should know? (optional)',
 				],
 				'id7'   => [
 					'title' => 'I don\'t know how to make it look like demo',
@@ -115,8 +118,8 @@ final class Loader {
 					'title' => 'I want to try a new design, I don\'t like {theme} style',
 				],
 				'id999' => [
-					'title'       => 'Other',
-					'placeholder' => 'What can we do better?',
+					'title'       => 'I have a different reason',
+					'placeholder' => 'What made you deactivate? A short sentence helps us fix it.',
 				],
 			],
 		],
