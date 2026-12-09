@@ -6,6 +6,9 @@
 * Tweak - Sale notice badge now reads "One time offer".
 * Tweak - Sale notice layout, with the close button at the top right.
 * Fix - Sale notice could not be closed on product pages.
+* Fix - An unknown or missing sale event no longer falls back to the Black Friday notice.
+* Fix - Closing a sale notice only dismisses that sale's notice, with the close link tied to its event.
+* Dev - Sale notice close action renamed to `themegrill_sdk_dismiss_event_notice`; the Black Friday action still works for older links.
 
 # [Version 1.0.6] - 2026-11-27
 * Tweak - Black Friday notice now runs until December 4 with "Up to 45% OFF".

@@ -126,6 +126,8 @@ class Announcements extends AbstractModule {
 		}
 
 		add_action( 'admin_notices', array( $this, 'black_friday_notice_render' ) );
+		add_action( 'wp_ajax_themegrill_sdk_dismiss_event_notice', array( $this, 'disable_notification_ajax' ) );
+		// Close links rendered by SDK 1.0.6 and older use this action.
 		add_action( 'wp_ajax_themegrill_sdk_dismiss_black_friday_notice', array( $this, 'disable_notification_ajax' ) );
 		add_action(
 			'themegrill_internal_page',
@@ -160,7 +162,13 @@ class Announcements extends AbstractModule {
 	 * @return bool
 	 */
 	public function can_show_notice( $current_date, $user_id, $event = 'black_friday' ) {
-		$dates                         = $this->get_event_dates( $event, $current_date );
+		$dates = $this->get_event_dates( $event, $current_date );
+
+		// Unknown event: never show, rather than fall back to another event's dismissal state.
+		if ( empty( $dates ) ) {
+			return false;
+		}
+
 		$user_notice_dismiss_timestamp = (int) get_user_meta( $user_id, 'themegrill_sdk_dismissed_notice_' . $event, true );
 
 		// Compare with the sale start, as the holiday sale spans two years.
@@ -185,7 +193,7 @@ class Announcements extends AbstractModule {
 		foreach ( self::EVENTS as $event ) {
 			$dates = $this->get_event_dates( $event, $current_date );
 
-			if ( $dates['start'] <= $current_date && $current_date <= $dates['end'] ) {
+			if ( ! empty( $dates ) && $dates['start'] <= $current_date && $current_date <= $dates['end'] ) {
 				return $event;
 			}
 		}
@@ -202,27 +210,32 @@ class Announcements extends AbstractModule {
 	 *
 	 * @param string   $event        Sale event slug.
 	 * @param DateTime $current_date The date used to pick the year.
-	 * @return DateTime[] Array with start and end keys.
+	 * @return DateTime[] Array with start and end keys, empty for an unknown event.
 	 */
 	public function get_event_dates( $event, $current_date ) {
-		if ( 'holiday' !== $event ) {
-			$start = $this->get_start_date( $current_date );
+		switch ( $event ) {
+			case 'black_friday':
+				$start = $this->get_start_date( $current_date );
 
-			return array(
-				'start' => $start,
-				'end'   => $this->get_end_date( $start ),
-			);
+				return array(
+					'start' => $start,
+					'end'   => $this->get_end_date( $start ),
+				);
+
+			case 'holiday':
+				$year = (int) $current_date->format( 'Y' );
+				if ( '01' === $current_date->format( 'm' ) ) {
+					--$year;
+				}
+
+				return array(
+					'start' => new DateTime( "{$year}-12-14 00:00:00" ),
+					'end'   => new DateTime( ( $year + 1 ) . '-01-06 23:59:59' ),
+				);
 		}
 
-		$year = (int) $current_date->format( 'Y' );
-		if ( '01' === $current_date->format( 'm' ) ) {
-			--$year;
-		}
-
-		return array(
-			'start' => new DateTime( "{$year}-12-14 00:00:00" ),
-			'end'   => new DateTime( ( $year + 1 ) . '-01-06 23:59:59' ),
-		);
+		// Every event in EVENTS needs a case above, an unknown one must not borrow another event's dates.
+		return array();
 	}
 
 	/**
@@ -408,7 +421,7 @@ class Announcements extends AbstractModule {
 	 * Get the notice data.
 	 *
 	 * @param string $event Sale event slug.
-	 * @return array The notice data.
+	 * @return array The notice data, empty for an unknown event.
 	 */
 	public function get_notice_data( $event = 'black_friday' ) {
 		$labels          = Loader::$labels['announcements'];
@@ -420,18 +433,26 @@ class Announcements extends AbstractModule {
 			$utm_location = $this->product->get_friendly_name();
 		}
 
-		if ( 'holiday' === $event ) {
-			$sale_title   = $labels['holiday'];
-			$sale_message = $labels['holiday_message'];
-			$sale_url     = tgsdk_utmify( 'https://themegrill.com/holiday-sale/', 'holiday' . $dates['start']->format( 'y' ), $utm_location );
-		} else {
-			$sale_title   = $labels['black_friday'];
-			$sale_message = sprintf( $labels['max_savings'], '45%' );
-			$sale_url     = tgsdk_utmify(
-				apply_filters( 'themegrill_sdk_black_friday_url', 'https://themegrill.com/blackfriday/' ),
-				apply_filters( 'themegrill_sdk_black_friday_campaign_name', 'bfcm' . $this->get_current_date()->format( 'y' ) ),
-				$utm_location
-			);
+		switch ( $event ) {
+			case 'holiday':
+				$sale_title   = $labels['holiday'];
+				$sale_message = $labels['holiday_message'];
+				$sale_url     = tgsdk_utmify( 'https://themegrill.com/holiday-sale/', 'holiday' . $dates['start']->format( 'y' ), $utm_location );
+				break;
+
+			case 'black_friday':
+				$sale_title   = $labels['black_friday'];
+				$sale_message = sprintf( $labels['max_savings'], '45%' );
+				$sale_url     = tgsdk_utmify(
+					apply_filters( 'themegrill_sdk_black_friday_url', 'https://themegrill.com/blackfriday/' ),
+					apply_filters( 'themegrill_sdk_black_friday_campaign_name', 'bfcm' . $this->get_current_date()->format( 'y' ) ),
+					$utm_location
+				);
+				break;
+
+			default:
+				// Unknown event: no notice, rather than Black Friday content.
+				return array();
 		}
 
 		$license_state = $this->get_license_state();
@@ -465,7 +486,13 @@ class Announcements extends AbstractModule {
 		}
 		self::$notice_loaded = true;
 
-		$event       = $this->get_active_event( $this->get_current_date() );
+		$event = $this->get_active_event( $this->get_current_date() );
+
+		// No sale running, e.g. it ended between admin_init and admin_notices. Never fall back to another event.
+		if ( '' === $event ) {
+			return;
+		}
+
 		$all_configs = array( 'default' => $this->get_notice_data( $event ) );
 
 		if ( 'holiday' === $event ) {
@@ -477,7 +504,7 @@ class Announcements extends AbstractModule {
 			 * @param array $all_configs Notice data, keyed by product slug.
 			 */
 			$all_configs = apply_filters( 'themegrill_sdk_holiday_data', $all_configs );
-		} else {
+		} elseif ( 'black_friday' === $event ) {
 			$all_configs = apply_filters( 'themegrill_sdk_blackfriday_data', $all_configs );
 		}
 
@@ -508,12 +535,13 @@ class Announcements extends AbstractModule {
 		$dismiss_notice_url = wp_nonce_url(
 			add_query_arg(
 				array(
-					'action' => 'themegrill_sdk_dismiss_black_friday_notice',
+					'action' => 'themegrill_sdk_dismiss_event_notice',
 					'event'  => $event,
 				),
 				admin_url( 'admin-ajax.php' )
 			),
-			'dismiss_themegrill_event_notice'
+			// Tie the nonce to the event, so a close link can only dismiss the notice it belongs to.
+			'dismiss_themegrill_event_notice_' . $event
 		);
 		$dont_show_again_url = add_query_arg( 'permanent', '1', $dismiss_notice_url );
 
@@ -669,11 +697,18 @@ class Announcements extends AbstractModule {
 	 * @return void
 	 */
 	public function disable_notification_ajax() {
-		check_ajax_referer( 'dismiss_themegrill_event_notice' );
+		// The nonce is checked below, its action depends on the event.
+		$event = isset( $_GET['event'] ) ? sanitize_key( wp_unslash( $_GET['event'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
-		$event = isset( $_GET['event'] ) ? sanitize_key( wp_unslash( $_GET['event'] ) ) : 'black_friday';
-		if ( ! in_array( $event, self::EVENTS, true ) ) {
+		if ( '' === $event ) {
+			// Close links rendered by SDK 1.0.6 and older carry no event and were only ever for Black Friday.
+			check_ajax_referer( 'dismiss_themegrill_event_notice' );
 			$event = 'black_friday';
+		} elseif ( in_array( $event, self::EVENTS, true ) ) {
+			check_ajax_referer( 'dismiss_themegrill_event_notice_' . $event );
+		} else {
+			// Unknown event: dismiss nothing, rather than another event's notice.
+			wp_die( '', '', array( 'response' => 400 ) );
 		}
 
 		$meta_key = ( isset( $_GET['permanent'] ) && '1' === sanitize_key( wp_unslash( $_GET['permanent'] ) ) )
