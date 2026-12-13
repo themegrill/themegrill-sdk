@@ -1,3 +1,7 @@
+# [Version 1.0.8] - 2026-12-13
+* Feature - ColorMag and Zakra invite UserFeedback sites to try AllFeedback Pro free with a coupon.
+* Dev - Opted-in sites report when the AllFeedback invite was shown, clicked or dismissed.
+
 # [Version 1.0.7] - 2026-12-09
 * Feature - Christmas & New Year sale notice, running December 14 to January 6.
 * Feature - Sale notices are hidden when any ThemeGrill pro product has an active license.
