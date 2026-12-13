@@ -51,6 +51,7 @@ final class Loader {
 		'logger',
 		'notification',
 		'announcements',
+		'allfeedback_invite',
 		'licenser',
 		'updater',
 	];
@@ -72,6 +73,16 @@ final class Loader {
 			'one_time_offer'        => 'One time offer',
 			'time_left'             => '%s left',
 			'dont_show_again'       => 'Don\'t show again',
+		],
+		'allfeedback_invite' => [
+			'title'        => 'Get AllFeedback Pro for FREE',
+			'badge'        => 'Only 50 free spots',
+			'copy'         => 'Copy',
+			'copied'       => 'Copied!',
+			'message'      => 'We at ThemeGrill just released <strong>AllFeedback</strong>, a new plugin to collect feedback from your visitors. We\'d love you to try the Pro version for free and tell us what you think.',
+			'coupon_label' => 'Use code',
+			'link_label'   => 'Get AllFeedback Pro Free',
+			'dismiss'      => 'Dismiss this notice',
 		],
 		'uninstall'     => [
 			'heading_plugin' => 'Quick feedback before you go',
