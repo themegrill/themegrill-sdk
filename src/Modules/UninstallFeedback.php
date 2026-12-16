@@ -49,6 +49,12 @@ class UninstallFeedback extends AbstractModule {
 	 */
 	const OTHER_OPTION_ID = 999;
 	/**
+	 * Reason id sent when "Skip & Deactivate" is clicked.
+	 *
+	 * @var string Option id.
+	 */
+	const SKIP_OPTION_ID = 'skipped';
+	/**
 	 * Minimum non-whitespace characters required for the catch-all option.
 	 *
 	 * @var int Number of characters.
@@ -57,6 +63,11 @@ class UninstallFeedback extends AbstractModule {
 
 	/**
 	 * Default options for plugins.
+	 *
+	 * Option ids are what reports group by, here and in product overrides:
+	 * - Reworded label, same meaning: keep the id.
+	 * - New meaning: use a new id. Never reuse a retired id.
+	 * - "Other" is always 999 (OTHER_OPTION_ID).
 	 *
 	 * @var array $options_plugin The main options list for plugins.
 	 */
@@ -746,6 +757,12 @@ class UninstallFeedback extends AbstractModule {
 					var skipSelector = '#<?php echo esc_attr( $key ); ?>tgsdk-deactivate-no';
 					var otherId = <?php echo absint( self::OTHER_OPTION_ID ); ?>;
 					var minChars = <?php echo absint( self::MIN_OTHER_CHARS ); ?>;
+					var ajaxData = {
+						'action': '<?php echo esc_attr( $key ) . '_uninstall_feedback'; ?>',
+						'nonce': '<?php echo esc_attr( wp_create_nonce( (string) __CLASS__ ) ); ?>',
+						'type': 'plugin',
+						'key': '<?php echo esc_attr( $key ); ?>'
+					};
 
 					if ($('.tgsdk-feedback-overlay').length === 0) {
 						$('body').prepend('<div class="tgsdk-feedback-overlay"></div>');
@@ -838,7 +855,14 @@ class UninstallFeedback extends AbstractModule {
 						e.preventDefault();
 						e.stopPropagation();
 						$(targetElement).off('click');
-						deactivate();
+						// Count the skip; a slow or failing request must never keep the plugin active.
+						$.ajax({
+							type: 'POST',
+							url: ajaxurl,
+							data: $.extend({}, ajaxData, { 'id': '<?php echo esc_js( self::SKIP_OPTION_ID ); ?>' }),
+							timeout: 3000,
+							complete: deactivate
+						});
 					});
 
 					$popup.find(submitSelector).on('click', function (e) {
@@ -849,14 +873,10 @@ class UninstallFeedback extends AbstractModule {
 						}
 						$(targetElement).off('click');
 						var $row = $popup.find('input[name="tgsdk-deactivate-option"]:checked').closest('li');
-						var data = {
-							'action': '<?php echo esc_attr( $key ) . '_uninstall_feedback'; ?>',
-							'nonce': '<?php echo esc_attr( wp_create_nonce( (string) __CLASS__ ) ); ?>',
+						var data = $.extend({}, ajaxData, {
 							'id': $row.attr('tgsdk-option-id'),
-							'msg': $row.find('textarea').val(),
-							'type': 'plugin',
-							'key': '<?php echo esc_attr( $key ); ?>'
-						};
+							'msg': $row.find('textarea').val()
+						});
 						$.ajax({
 							type: 'POST',
 							url: ajaxurl,
@@ -944,6 +964,20 @@ class UninstallFeedback extends AbstractModule {
 		$comment  = isset( $_POST['msg'] ) ? sanitize_textarea_field( wp_unslash( $_POST['msg'] ) ) : '';
 		$is_theme = isset( $_POST['type'] ) && 'theme' === $_POST['type'];
 
+		// Skips are counted for every site; the site URL is sent only if the site opted in to tracking.
+		if ( self::SKIP_OPTION_ID === $id ) {
+			$this->call_api(
+				array(
+					'type' => 'deactivate',
+					'id'   => $id,
+				),
+				$this->is_tracking_opted_in()
+			);
+			wp_send_json( [] );
+
+			return;
+		}
+
 		// The theme drawer keeps its own rules; for plugins the catch-all needs a real answer. Keep the whitespace set and the stripping in sync with countChars() in the popup JS.
 		if ( ! $is_theme && self::OTHER_OPTION_ID === (int) $id && mb_strlen( (string) preg_replace( '/[\x{0009}-\x{000D}\x{0020}\x{0085}\x{00A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}\x{FEFF}]+/u', '', $comment ) ) < self::MIN_OTHER_CHARS ) {
 			wp_send_json_error();
@@ -976,19 +1010,47 @@ class UninstallFeedback extends AbstractModule {
 	}
 
 	/**
+	 * Whether the site opted in to usage tracking for this product.
+	 *
+	 * Same rule as Logger::is_logger_active(), keep the two in sync.
+	 *
+	 * @return bool
+	 */
+	private function is_tracking_opted_in() {
+		$default = 'no';
+
+		if ( ! $this->product->is_wordpress_available() ) {
+			$default = 'yes';
+		} else {
+			foreach ( Loader::get_products() as $product ) {
+				if ( $product->requires_license() ) {
+					$default = 'yes';
+					break;
+				}
+			}
+		}
+
+		return 'yes' === get_option( $this->product->get_key() . '_logger_flag', $default );
+	}
+
+	/**
 	 * Calls the API
 	 *
-	 * @param array $attributes The attributes of the post body.
+	 * @param array $attributes  The attributes of the post body.
+	 * @param bool  $include_url Whether to send the site URL.
 	 *
 	 * @return bool Is the request successful?
 	 */
-	protected function call_api( $attributes ) {
+	protected function call_api( $attributes, $include_url = true ) {
 		$slug                      = $this->product->get_slug();
 		$version                   = $this->product->get_version();
 		$attributes['slug']        = $slug;
 		$attributes['version']     = $version;
-		$attributes['url']         = get_site_url();
 		$attributes['active_time'] = ( time() - $this->product->get_install_time() );
+
+		if ( $include_url ) {
+			$attributes['url'] = get_site_url();
+		}
 
 		$response = wp_remote_post(
 			self::FEEDBACK_ENDPOINT,
