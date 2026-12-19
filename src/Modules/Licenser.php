@@ -39,6 +39,11 @@ class Licenser extends AbstractModule {
 	const CACHE_TTL = 43200; // 12 hours
 
 	/**
+	 * Minimum time between automatic re-activations after the site address changes (seconds).
+	 */
+	const MOVE_RETRY_TTL = HOUR_IN_SECONDS;
+
+	/**
 	 * Check if the module should load for this product.
 	 *
 	 * @param Product $product Product to check.
@@ -68,6 +73,9 @@ class Licenser extends AbstractModule {
 			wp_schedule_event( time(), 'daily', $cron_key );
 		}
 		add_action( $cron_key, array( $this, 'background_check' ) );
+
+		// After a migration or staging push, re-activate on the new address on the first admin load.
+		add_action( 'admin_init', array( $this, 'maybe_reactivate_after_move' ) );
 
 		// Clean up cron on deactivation.
 		if ( $product->is_plugin() ) {
@@ -107,6 +115,7 @@ class Licenser extends AbstractModule {
 
 		if ( ! empty( $response['success'] ) ) {
 			update_option( $this->product->get_key() . '_license', $license_key );
+			update_option( $this->product->get_key() . '_license_site', self::normalize_site_url( $site_url ) );
 			$this->store_status( $response['license'] ?? 'active', $response );
 		}
 
@@ -136,6 +145,7 @@ class Licenser extends AbstractModule {
 		);
 
 		if ( ! empty( $response['success'] ) ) {
+			delete_option( $this->product->get_key() . '_license_site' );
 			$this->store_status( 'inactive', $response );
 		}
 
@@ -162,8 +172,17 @@ class Licenser extends AbstractModule {
 
 		$response = $this->request( 'check', $body );
 
-		$status = $response['license'] ?? 'inactive';
-		$this->store_status( $status, $response );
+		// No answer about the license (timeout, server error): keep the last known status.
+		if ( ! self::has_license_answer( $response ) ) {
+			return $response;
+		}
+
+		$this->store_status( $response['license'], $response );
+
+		// Sites activated before the address was stored: remember it once the server confirms it.
+		if ( 'valid' === $response['license'] && '' !== $site_url && '' === $this->get_activated_site() ) {
+			update_option( $this->product->get_key() . '_license_site', self::normalize_site_url( $site_url ) );
+		}
 
 		return $response;
 	}
@@ -212,7 +231,111 @@ class Licenser extends AbstractModule {
 		if ( empty( $key ) || 'free' === $key ) {
 			return;
 		}
-		$this->check( $key, home_url() );
+
+		if ( $this->site_moved() ) {
+			$this->reactivate( $key );
+			return;
+		}
+
+		$response = $this->check( $key, home_url() );
+
+		// Copied from another site before the activated address was stored: activate this one.
+		if ( self::is_site_inactive( $response ) && '' === $this->get_activated_site() ) {
+			$this->reactivate( $key );
+		}
+	}
+
+	/**
+	 * Re-activate the license on this site when its address no longer matches the
+	 * one it was activated on, e.g. after a staging-to-live push. Pro features keep
+	 * their current status until the server answers.
+	 */
+	public function maybe_reactivate_after_move() {
+		$key = $this->product->get_license();
+		if ( empty( $key ) || 'free' === $key || ! $this->site_moved() ) {
+			return;
+		}
+
+		$this->reactivate( $key );
+	}
+
+	/**
+	 * Activate the stored key on the current address, at most once per MOVE_RETRY_TTL.
+	 *
+	 * @param string $license_key Stored license key.
+	 *
+	 * @return array|null API response, or null when an attempt ran recently.
+	 */
+	private function reactivate( $license_key ) {
+		$lock = $this->product->get_key() . '_license_move_attempt';
+		if ( false !== get_transient( $lock ) ) {
+			return null;
+		}
+		set_transient( $lock, 1, self::MOVE_RETRY_TTL );
+
+		$response = $this->activate( $license_key, home_url() );
+
+		// Refused (e.g. no activations left): store the real status. No answer: keep the current one.
+		if ( empty( $response['success'] ) && self::has_license_answer( $response ) ) {
+			$this->store_status( $response['license'], $response );
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Whether the site address differs from the one the license was activated on.
+	 *
+	 * @return bool False when no address was stored yet.
+	 */
+	public function site_moved() {
+		$activated = $this->get_activated_site();
+
+		return '' !== $activated && self::normalize_site_url( home_url() ) !== $activated;
+	}
+
+	/**
+	 * Address the license was last activated on, normalized.
+	 *
+	 * @return string Empty when unknown.
+	 */
+	public function get_activated_site() {
+		return (string) get_option( $this->product->get_key() . '_license_site', '' );
+	}
+
+	/**
+	 * Normalize a site URL for comparison: no scheme, no www., no trailing slash, lower case.
+	 *
+	 * @param string $url Site URL.
+	 *
+	 * @return string
+	 */
+	public static function normalize_site_url( $url ) {
+		$url = strtolower( untrailingslashit( trim( (string) $url ) ) );
+
+		return (string) preg_replace( '#^(https?:)?//(www\.)?#', '', $url );
+	}
+
+	/**
+	 * Whether the server says the key is fine but not active on this site.
+	 *
+	 * @param array $response API response.
+	 *
+	 * @return bool
+	 */
+	private static function is_site_inactive( $response ) {
+		return 'site_inactive' === ( $response['error'] ?? '' ) || 'site_inactive' === ( $response['license'] ?? '' );
+	}
+
+	/**
+	 * Whether an API response says something about the license itself.
+	 *
+	 * @param array $response API response.
+	 *
+	 * @return bool
+	 */
+	private static function has_license_answer( $response ) {
+		return is_array( $response ) && isset( $response['license'] ) && is_string( $response['license'] ) && '' !== $response['license'];
 	}
 
 	/**
