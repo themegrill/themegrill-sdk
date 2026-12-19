@@ -1,3 +1,8 @@
+# [Version 1.0.8] - 2026-12-19
+* Fix - A failed license check (timeout or server error) no longer marks a valid license as inactive.
+* Fix - Re-activate the license on the new address after a site moves, such as a staging-to-live push.
+* Tweak - Count "Skip & Deactivate" in plugin deactivation feedback.
+
 # [Version 1.0.7] - 2026-12-09
 * Feature - Christmas & New Year sale notice, running December 14 to January 6.
 * Feature - Sale notices are hidden when any ThemeGrill pro product has an active license.
