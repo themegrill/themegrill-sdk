@@ -1,3 +1,7 @@
+# [Version 1.0.9] - 2026-12-19
+* Fix - Plugin deactivation popups showed theme reasons when a ThemeGrill theme that changes the shared labels was active.
+* Dev - New `{key}_uninstall_feedback_labels` filter to set a product's deactivation labels.
+
 # [Version 1.0.8] - 2026-12-19
 * Fix - A failed license check (timeout or server error) no longer marks a valid license as inactive.
 * Fix - Re-activate the license on the new address after a site moves, such as a staging-to-live push.
