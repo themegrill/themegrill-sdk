@@ -55,6 +55,12 @@ final class Loader {
 		'updater',
 	];
 	/**
+	 * Labels as the SDK set them up, before products change them at runtime.
+	 *
+	 * @var array Labels after the `themegrill_sdk_labels` filter.
+	 */
+	public static $default_labels = [];
+	/**
 	 * Holds the labels for the modules.
 	 *
 	 * @var array The labels for the modules.
@@ -147,6 +153,9 @@ final class Loader {
 		 * This filter can be used to localize the labels inside each product.
 		 */
 		self::$labels = apply_filters( 'themegrill_sdk_labels', self::$labels );
+		if ( empty( self::$default_labels ) ) {
+			self::$default_labels = self::$labels;
+		}
 		if ( ! isset( self::$instance ) && ! ( self::$instance instanceof Loader ) ) {
 			self::$instance = new Loader();
 			$modules        = array_merge( self::$available_modules, apply_filters( 'themegrill_sdk_modules', [] ) );

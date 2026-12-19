@@ -25,6 +25,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class UninstallFeedback extends AbstractModule {
 	/**
+	 * Uninstall labels for the product being rendered.
+	 *
+	 * @var array
+	 */
+	private $labels = array();
+	/**
 	 * How many seconds before the deactivation window is triggered for themes?
 	 *
 	 * @var int Number of days.
@@ -134,6 +140,7 @@ class UninstallFeedback extends AbstractModule {
 			return;
 		}
 
+		$this->labels = $this->get_labels();
 		$this->add_feedback_popup_style();
 
 		if ( $this->product->get_type() === 'theme' ) {
@@ -147,14 +154,55 @@ class UninstallFeedback extends AbstractModule {
 	}
 
 	/**
+	 * Uninstall labels for this product.
+	 *
+	 * Themes have changed the shared labels at runtime, which put theme reasons in
+	 * plugin popups. Plugins read the labels as the SDK set them up instead.
+	 *
+	 * @return array
+	 */
+	private function get_labels() {
+		$labels = Loader::$labels['uninstall'];
+		if ( $this->product->is_plugin() && ! empty( Loader::$default_labels['uninstall'] ) ) {
+			$labels = Loader::$default_labels['uninstall'];
+		}
+
+		return apply_filters( $this->product->get_key() . '_uninstall_feedback_labels', $labels, $this->product );
+	}
+
+	/**
+	 * Apply to $labels only the entries that changed from $before to $after.
+	 *
+	 * @param array $labels Labels to update.
+	 * @param array $before Shared labels before a product filter ran.
+	 * @param array $after  Shared labels after it ran.
+	 *
+	 * @return array
+	 */
+	private function merge_changed_labels( $labels, $before, $after ) {
+		foreach ( $after as $key => $value ) {
+			if ( array_key_exists( $key, $before ) && $before[ $key ] === $value ) {
+				continue;
+			}
+			if ( is_array( $value ) && isset( $before[ $key ], $labels[ $key ] ) && is_array( $before[ $key ] ) && is_array( $labels[ $key ] ) ) {
+				$labels[ $key ] = $this->merge_changed_labels( $labels[ $key ], $before[ $key ], $value );
+				continue;
+			}
+			$labels[ $key ] = $value;
+		}
+
+		return $labels;
+	}
+
+	/**
 	 * Render theme feedback drawer.
 	 */
 	private function render_theme_feedback_popup() {
-		$heading              = str_replace( '{theme}', $this->product->get_name(), Loader::$labels['uninstall']['heading_theme'] );
-		$button_submit        = apply_filters( $this->product->get_key() . '_feedback_deactivate_button_submit', Loader::$labels['uninstall']['submit'] );
+		$heading              = str_replace( '{theme}', $this->product->get_name(), $this->labels['heading_theme'] );
+		$button_submit        = apply_filters( $this->product->get_key() . '_feedback_deactivate_button_submit', $this->labels['submit'] );
 		$options              = $this->options_theme;
 		$options              = $this->randomize_options( apply_filters( $this->product->get_key() . '_feedback_deactivate_options', $options ) );
-		$info_disclosure_link = '<a href="#" class="info-disclosure-link">' . apply_filters( $this->product->get_slug() . '_themeGrill_sdk_info_collect_cta', Loader::$labels['uninstall']['cta_info'] ) . '</a>';
+		$info_disclosure_link = '<a href="#" class="info-disclosure-link">' . apply_filters( $this->product->get_slug() . '_themeGrill_sdk_info_collect_cta', $this->labels['cta_info'] ) . '</a>';
 
 		$options += $this->other;
 
@@ -655,10 +703,10 @@ class UninstallFeedback extends AbstractModule {
 		<ul class="popup--form">
 			<?php
 			foreach ( $options as $idx => $attributes ) {
-				if ( empty( Loader::$labels['uninstall']['options'][ $idx ] ) || ! is_array( Loader::$labels['uninstall']['options'][ $idx ] ) ) {
+				if ( empty( $this->labels['options'][ $idx ] ) || ! is_array( $this->labels['options'][ $idx ] ) ) {
 					continue;
 				}
-				$label       = Loader::$labels['uninstall']['options'][ $idx ];
+				$label       = $this->labels['options'][ $idx ];
 				$title       = isset( $label['title'] ) ? $label['title'] : '';
 				$placeholder = isset( $label['placeholder'] ) ? $label['placeholder'] : '';
 				?>
@@ -676,8 +724,8 @@ class UninstallFeedback extends AbstractModule {
 					if ( $is_plugin && self::OTHER_OPTION_ID === (int) $attributes['id'] ) {
 						printf(
 							'<div class="tgsdk-char-counter" data-template="%1$s">%2$s</div>',
-							esc_attr( Loader::$labels['uninstall']['char_counter'] ),
-							esc_html( sprintf( Loader::$labels['uninstall']['char_counter'], 0, self::MIN_OTHER_CHARS ) )
+							esc_attr( $this->labels['char_counter'] ),
+							esc_html( sprintf( $this->labels['char_counter'], 0, self::MIN_OTHER_CHARS ) )
 						);
 					}
 					?>
@@ -691,18 +739,21 @@ class UninstallFeedback extends AbstractModule {
 	 * Render plugin feedback popup.
 	 */
 	private function render_plugin_feedback_popup() {
-		$button_cancel        = apply_filters( $this->product->get_key() . '_feedback_deactivate_button_cancel', Loader::$labels['uninstall']['button_cancel'] );
-		$button_submit        = apply_filters( $this->product->get_key() . '_feedback_deactivate_button_submit', Loader::$labels['uninstall']['button_submit'] );
+		// Some plugins swap the shared labels while this filter runs; keep only what they change.
+		$shared_before        = Loader::$labels['uninstall'];
 		$options              = $this->randomize_options( apply_filters( $this->product->get_key() . '_feedback_deactivate_options', $this->options_plugin ) );
-		$info_disclosure_link = '<a href="#" class="info-disclosure-link">' . apply_filters( $this->product->get_slug() . '_themeGrill_sdk_info_collect_cta', Loader::$labels['uninstall']['cta_info'] ) . '</a>';
+		$this->labels         = $this->merge_changed_labels( $this->labels, $shared_before, Loader::$labels['uninstall'] );
+		$button_cancel        = apply_filters( $this->product->get_key() . '_feedback_deactivate_button_cancel', $this->labels['button_cancel'] );
+		$button_submit        = apply_filters( $this->product->get_key() . '_feedback_deactivate_button_submit', $this->labels['button_submit'] );
+		$info_disclosure_link = '<a href="#" class="info-disclosure-link">' . apply_filters( $this->product->get_slug() . '_themeGrill_sdk_info_collect_cta', $this->labels['cta_info'] ) . '</a>';
 
 		$options += $this->other;
 		?>
 		<div class="tgsdk-plugin-uninstall-feedback-popup tgsdk-feedback"
 			id="<?php echo esc_attr( $this->product->get_slug() . '_uninstall_feedback_popup' ); ?>">
 			<div class="popup--header">
-				<h5><?php echo wp_kses( Loader::$labels['uninstall']['heading_plugin'], array( 'span' => true ) ); ?> </h5>
-				<button type="button" class="tgsdk-popup-close" aria-label="<?php echo esc_attr( Loader::$labels['uninstall']['close'] ); ?>">&times;</button>
+				<h5><?php echo wp_kses( $this->labels['heading_plugin'], array( 'span' => true ) ); ?> </h5>
+				<button type="button" class="tgsdk-popup-close" aria-label="<?php echo esc_attr( $this->labels['close'] ); ?>">&times;</button>
 			</div><!--/.popup--header-->
 			<div class="popup--body">
 				<?php $this->render_options_list( $options, true ); ?>
@@ -713,7 +764,7 @@ class UninstallFeedback extends AbstractModule {
 						<?php
 						echo wp_kses_post( $info_disclosure_link );
 						?>
-						<span class="tgsdk-time-note"><?php echo esc_html( Loader::$labels['uninstall']['time_note'] ); ?></span>
+						<span class="tgsdk-time-note"><?php echo esc_html( $this->labels['time_note'] ); ?></span>
 					</div>
 					<?php
 					echo wp_kses_post( $this->get_disclosure_labels() );
@@ -908,12 +959,12 @@ class UninstallFeedback extends AbstractModule {
 		$disclosure_new_labels = apply_filters( $this->product->get_slug() . '_themeGrill_sdk_disclosure_content_labels', [], $this->product );
 		$disclosure_labels     = array_merge(
 			[
-				'title' => Loader::$labels['uninstall']['disclosure']['title'],
+				'title' => $this->labels['disclosure']['title'],
 				'items' => [
-					sprintf( Loader::$labels['uninstall']['disclosure']['version'], '<strong>', ucwords( $this->product->get_type() ), '</strong>', '<code>', $this->product->get_version(), '</code>' ),
-					sprintf( Loader::$labels['uninstall']['disclosure']['website'], '<strong>', '</strong>', '<code>', get_site_url(), '</code>' ),
-					sprintf( Loader::$labels['uninstall']['disclosure']['usage'], '<strong>', '</strong>', '<code>', ( time() - $this->product->get_install_time() ), 's</code>' ),
-					sprintf( Loader::$labels['uninstall']['disclosure']['reason'], '<strong>', '</strong>', '<i>', '</i>' ),
+					sprintf( $this->labels['disclosure']['version'], '<strong>', ucwords( $this->product->get_type() ), '</strong>', '<code>', $this->product->get_version(), '</code>' ),
+					sprintf( $this->labels['disclosure']['website'], '<strong>', '</strong>', '<code>', get_site_url(), '</code>' ),
+					sprintf( $this->labels['disclosure']['usage'], '<strong>', '</strong>', '<code>', ( time() - $this->product->get_install_time() ), 's</code>' ),
+					sprintf( $this->labels['disclosure']['reason'], '<strong>', '</strong>', '<i>', '</i>' ),
 				],
 			],
 			$disclosure_new_labels
