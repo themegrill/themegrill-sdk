@@ -55,7 +55,7 @@ add_filter(
 | `texts` | Yes | `title` and `message` for `new` and `upgrade`. Add `gift` to offer Pro users a free license. Messages may use simple HTML |
 | `pro_url` | Yes | Pricing page |
 | `triggers` | No | Folders of plugins that show a need for the target |
-| `claim_url` | No | Page where Pro users claim the gift. Without it they get the free-user notice |
+| `claim_url` | No | Page where Pro users claim the gift. Without it, Pro users with a valid license get the free-user notice |
 | `coupon` | No | `code`, and `texts` that replace the normal ones while the coupon runs. Mention the discount only here |
 | `start`, `end` | No | First and last day, as `YYYY-MM-DD` in UTC |
 | `utm` | No | `campaign` and `medium`. Without them the links carry no tags |
@@ -73,6 +73,7 @@ The first matching row wins.
 | Source product | Also active on the site | Text | Buttons |
 |---|---|---|---|
 | Any | Target Pro | Nothing | |
+| Pro, no valid license | Anything | Nothing, activating the license comes first | |
 | Pro, valid license, `claim_url` set | A trigger, or target free | `gift` | Claim, Try the free version |
 | Any other | A trigger | `new` | Install free version, See Pro plans |
 | Any other | Target free | `upgrade` | See Pro plans |

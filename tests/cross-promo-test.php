@@ -199,8 +199,8 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 			$rows[ "$side: Pro with license, target Pro active" ]          = array( $promo, $pro, $license, array( $rival, $target, "$target-pro" ), '', array() );
 			$rows[ "$side: Pro with license, competitor" ]                 = array( $promo, $pro, $license, array( $rival ), 'gift', array( 'claim', 'free' ) );
 			$rows[ "$side: Pro with license, target free" ]                = array( $promo, $pro, $license, array( $target ), 'gift', array( 'claim' ) );
-			$rows[ "$side: Pro without license, competitor" ]              = array( $promo, $pro, '', array( $rival ), 'new', array( 'free', 'pro' ) );
-			$rows[ "$side: Pro without license, target free" ]             = array( $promo, $pro, '', array( $target ), 'upgrade', array( 'pro' ) );
+			$rows[ "$side: Pro without license, competitor" ]              = array( $promo, $pro, '', array( $rival ), '', array() );
+			$rows[ "$side: Pro without license, target free" ]             = array( $promo, $pro, '', array( $target ), '', array() );
 			$rows[ "$side: free, competitor" ]                             = array( $promo, $free, '', array( $rival ), 'new', array( 'free', 'pro' ) );
 			$rows[ "$side: free, competitor and target free" ]             = array( $promo, $free, '', array( $rival, $target ), 'new', array( 'pro' ) );
 			$rows[ "$side: free, target free" ]                            = array( $promo, $free, '', array( $target ), 'upgrade', array( 'pro' ) );
@@ -324,13 +324,13 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		$this->assertSame( 'new', ( new CrossPromo() )->get_notice()['case'] );
 	}
 
-	public function test_expired_license_gets_the_free_notice() {
+	public function test_expired_license_shows_nothing() {
 		$this->add_source( 'everest-forms-pro/everest-forms-pro.php' );
 		update_option( 'everest-forms-pro_license_active', (object) array( 'license' => 'valid', 'expires' => '2027-02-01 00:00:00' ) );
 		$this->activate( array( 'everest-forms-pro', 'memberpress' ) );
 		$this->register( array( 'evf-to-urm' => $this->promo() ) );
 
-		$this->assertSame( 'new', ( new CrossPromo() )->get_notice()['case'] );
+		$this->assertFalse( $this->shown() );
 	}
 
 	public function test_coupon_and_its_texts_only_show_when_set() {
@@ -374,6 +374,7 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 	public function test_adding_pro_does_not_restart_the_wait() {
 		$this->free_with_competitor();
 		$this->add_source( 'everest-forms-pro/everest-forms-pro.php', '2027-02-09' );
+		update_option( 'everest-forms-pro_license_active', (object) array( 'license' => 'valid', 'expires' => 'lifetime' ) );
 
 		$this->assertTrue( $this->shown() );
 	}

@@ -181,14 +181,15 @@ class CrossPromo extends AbstractModule {
 		}
 
 		$pro = isset( $promo['source']['pro'] ) ? $promo['source']['pro'] : '';
-		if (
-			! empty( $promo['claim_url'] )
-			&& ! empty( $promo['texts']['gift']['title'] )
-			&& ! empty( $promo['texts']['gift']['message'] )
-			&& isset( $sources[ $pro ] )
-			&& ( new Announcements() )->is_sdk_license_active( $sources[ $pro ] )
-		) {
-			return 'gift';
+		if ( isset( $sources[ $pro ] ) ) {
+			// Activating the license comes first, so offer nothing until then.
+			if ( ! ( new Announcements() )->is_sdk_license_active( $sources[ $pro ] ) ) {
+				return '';
+			}
+
+			if ( ! empty( $promo['claim_url'] ) && ! empty( $promo['texts']['gift']['title'] ) && ! empty( $promo['texts']['gift']['message'] ) ) {
+				return 'gift';
+			}
 		}
 
 		return $has_trigger ? 'new' : 'upgrade';
