@@ -88,7 +88,7 @@ The notice shows:
 - on the Dashboard, the Plugins screen and `own_screens`
 - never while a ThemeGrill sale notice period is running
 - one at a time, even when several promotions match
-- until that user closes it, then never again for that promotion
+- until that user closes it, then never again for that promotion. With both products active, this also closes the reverse promotion
 
 ## Counts
 

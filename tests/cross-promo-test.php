@@ -496,6 +496,26 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		$this->assertSame( 'first', ( new CrossPromo() )->get_notice()['id'] );
 	}
 
+	public function test_closing_one_notice_also_closes_the_reverse_one() {
+		$this->add_source( 'everest-forms/everest-forms.php' );
+		$this->add_source( 'user-registration/user-registration.php' );
+		$this->activate( array( 'everest-forms', 'user-registration', 'memberpress', 'contact-form-7' ) );
+		$this->register(
+			array(
+				'evf-to-urm' => $this->promo(),
+				'urm-to-evf' => $this->urm_promo(),
+			)
+		);
+
+		foreach ( array( 'evf-to-urm', 'urm-to-evf' ) as $closed ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$this->assertTrue( $this->shown() );
+
+			update_user_meta( get_current_user_id(), CrossPromo::DISMISS_META . $closed, time() );
+			$this->assertFalse( $this->shown(), $closed );
+		}
+	}
+
 	public function test_both_products_active_shows_one_notice() {
 		$this->add_source( 'everest-forms/everest-forms.php' );
 		$this->add_source( 'user-registration/user-registration.php' );

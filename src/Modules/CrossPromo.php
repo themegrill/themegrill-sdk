@@ -146,8 +146,9 @@ class CrossPromo extends AbstractModule {
 			return array();
 		}
 
-		foreach ( $this->get_promotions() as $id => $promo ) {
-			if ( get_user_meta( get_current_user_id(), self::DISMISS_META . $id, true ) || ! $this->is_allowed_screen( $promo ) ) {
+		$promotions = $this->get_promotions();
+		foreach ( $promotions as $id => $promo ) {
+			if ( $this->is_dismissed( $id, $promotions ) || ! $this->is_allowed_screen( $promo ) ) {
 				continue;
 			}
 
@@ -158,6 +159,28 @@ class CrossPromo extends AbstractModule {
 		}
 
 		return array();
+	}
+
+	/**
+	 * Check if the current user closed this promotion, or the reverse one between the same two products.
+	 *
+	 * @param string $id         Promotion ID.
+	 * @param array  $promotions All promotions, keyed by ID.
+	 *
+	 * @return bool
+	 */
+	private function is_dismissed( $id, $promotions ) {
+		$promo = $promotions[ $id ];
+
+		foreach ( $promotions as $other_id => $other ) {
+			$is_reverse = in_array( $promo['target']['free'], $other['source'], true ) && in_array( $other['target']['free'], $promo['source'], true );
+
+			if ( ( $id === $other_id || $is_reverse ) && get_user_meta( get_current_user_id(), self::DISMISS_META . $other_id, true ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
