@@ -337,7 +337,7 @@ class Announcements extends AbstractModule {
 	 * @param Product $product Product data.
 	 * @return bool
 	 */
-	private function is_sdk_license_active( $product ) {
+	public function is_sdk_license_active( $product ) {
 		if ( 'valid' === $this->get_site_or_network_option( $product->get_key() . '_license_status' ) ) {
 			return true;
 		}
