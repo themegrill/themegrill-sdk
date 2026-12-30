@@ -333,6 +333,60 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		$this->assertFalse( $this->shown() );
 	}
 
+	/**
+	 * Each row: source files, licensed, other active folders and the expected case, with a bundle on sale.
+	 */
+	public function bundle_rows() {
+		$free = array( 'everest-forms/everest-forms.php' );
+		$pro  = array( 'everest-forms/everest-forms.php', 'everest-forms-pro/everest-forms-pro.php' );
+
+		return array(
+			'both free'                      => array( $free, false, array( 'user-registration' ), 'bundle' ),
+			'both free, and a competitor'    => array( $free, false, array( 'user-registration', 'memberpress' ), 'bundle' ),
+			'only a competitor'              => array( $free, false, array( 'memberpress' ), 'new' ),
+			'free, target Pro'               => array( $free, false, array( 'user-registration-pro' ), '' ),
+			'Pro with license, target free'  => array( $pro, true, array( 'user-registration' ), 'upgrade' ),
+			'Pro without license'            => array( $pro, false, array( 'user-registration' ), '' ),
+		);
+	}
+
+	/**
+	 * @dataProvider bundle_rows
+	 */
+	public function test_bundle_is_for_sites_with_both_free_versions( $sources, $licensed, $active, $case ) {
+		foreach ( $sources as $source ) {
+			$this->add_source( $source );
+		}
+		if ( $licensed ) {
+			update_option( 'everest-forms-pro_license_active', (object) array( 'license' => 'valid', 'expires' => 'lifetime' ) );
+		}
+		$this->activate( array_merge( array_map( 'dirname', $sources ), $active ) );
+
+		$promo                    = $this->promo( array( 'claim_url' => '', 'bundle_url' => 'https://example.org/bundle/', 'coupon' => array( 'code' => 'TEST' ) ) );
+		$promo['texts']['bundle'] = array(
+			'title'   => 'Bundle',
+			'message' => 'Bundle message',
+		);
+		$this->register( array( 'evf-to-urm' => $promo ) );
+
+		$notice = ( new CrossPromo() )->get_notice();
+		$this->assertSame( $case, isset( $notice['case'] ) ? $notice['case'] : '' );
+
+		if ( 'bundle' === $case ) {
+			$this->assertSame( array( 'bundle' ), array_keys( $notice['buttons'] ) );
+			$this->assertSame( '', $notice['coupon'] );
+			$this->assertSame( 'https://example.org/bundle/', $this->act( 'bundle' ) );
+		}
+	}
+
+	public function test_bundle_without_texts_falls_back_to_upgrade() {
+		$this->add_source( 'everest-forms/everest-forms.php' );
+		$this->activate( array( 'everest-forms', 'user-registration' ) );
+		$this->register( array( 'evf-to-urm' => $this->promo( array( 'bundle_url' => 'https://example.org/bundle/' ) ) ) );
+
+		$this->assertSame( 'upgrade', ( new CrossPromo() )->get_notice()['case'] );
+	}
+
 	public function test_coupon_and_its_texts_only_show_when_set() {
 		$this->free_with_competitor();
 		$notice = ( new CrossPromo() )->get_notice();

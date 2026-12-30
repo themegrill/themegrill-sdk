@@ -86,6 +86,7 @@ final class Loader {
 			'activate' => 'Activate',
 			'pro'      => 'See Pro Plans',
 			'claim'    => 'Claim My Free Year',
+			'bundle'   => 'See the Bundle',
 			'copy'     => 'Copy',
 			'copied'   => 'Copied!',
 			'dismiss'  => 'Close this notice for good',

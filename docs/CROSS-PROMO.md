@@ -52,15 +52,16 @@ add_filter(
 | Array key | Yes | ID used for dismissals and counts. Lowercase letters, numbers, `-` and `_`. Never reuse one |
 | `source` | Yes | Folders of the free and Pro editions that show the notice. Both must be registered with the SDK |
 | `target` | Yes | `name`, `free` and `pro` folders, and `logo`, an image URL (square, at least 80px, or SVG) |
-| `texts` | Yes | `title` and `message` for `new` and `upgrade`. Add `gift` to offer Pro users a free license. Messages may use simple HTML |
+| `texts` | Yes | `title` and `message` for `new` and `upgrade`. Add `gift` to offer Pro users a free license, and `bundle` to offer both products together. Messages may use simple HTML |
 | `pro_url` | Yes | Pricing page |
 | `triggers` | No | Folders of plugins that show a need for the target |
 | `claim_url` | No | Page where Pro users claim the gift. Without it, Pro users with a valid license get the free-user notice |
+| `bundle_url` | No | Page that sells both Pro editions together. Needs the `bundle` text. The coupon never shows with it |
 | `coupon` | No | `code`, and `texts` that replace the normal ones while the coupon runs. Mention the discount only here |
 | `start`, `end` | No | First and last day, as `YYYY-MM-DD` in UTC |
 | `utm` | No | `campaign` and `medium`. Without them the links carry no tags |
 | `own_screens` | No | Function that gets the `WP_Screen` and returns true on the product's own screens. Leave out form builders and other full-page editors |
-| `labels` | No | Translations for `install`, `try`, `activate`, `pro`, `claim`, `copy`, `copied` and `dismiss` |
+| `labels` | No | Translations for `install`, `try`, `activate`, `pro`, `claim`, `bundle`, `copy`, `copied` and `dismiss` |
 
 A promotion with a missing required setting is ignored.
 
@@ -75,6 +76,7 @@ The first matching row wins.
 | Any | Target Pro | Nothing | |
 | Pro, no valid license | Anything | Nothing, activating the license comes first | |
 | Pro, valid license, `claim_url` set | A trigger, or target free | `gift` | Claim, Try the free version |
+| Free, `bundle_url` set | Target free | `bundle` | See the bundle |
 | Any other | A trigger | `new` | Install free version, See Pro plans |
 | Any other | Target free | `upgrade` | See Pro plans |
 

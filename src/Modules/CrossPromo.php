@@ -165,7 +165,7 @@ class CrossPromo extends AbstractModule {
 	 *
 	 * @param array $promo Promotion.
 	 *
-	 * @return string gift, new or upgrade. Empty when the promotion does not apply.
+	 * @return string gift, bundle, new or upgrade. Empty when the promotion does not apply.
 	 */
 	public function get_case( $promo ) {
 		$sources = array_intersect_key( Loader::get_products(), array_flip( $promo['source'] ) );
@@ -190,6 +190,9 @@ class CrossPromo extends AbstractModule {
 			if ( ! empty( $promo['claim_url'] ) && ! empty( $promo['texts']['gift']['title'] ) && ! empty( $promo['texts']['gift']['message'] ) ) {
 				return 'gift';
 			}
+		} elseif ( ! empty( $promo['bundle_url'] ) && ! empty( $promo['texts']['bundle']['title'] ) && ! empty( $promo['texts']['bundle']['message'] ) && in_array( $promo['target']['free'], $active, true ) ) {
+			// Only without Pro, as a bundle would charge Pro users again for what they own.
+			return 'bundle';
 		}
 
 		return $has_trigger ? 'new' : 'upgrade';
@@ -265,13 +268,13 @@ class CrossPromo extends AbstractModule {
 	 *
 	 * @param string $id      Promotion ID.
 	 * @param array  $promo   Promotion.
-	 * @param string $variant gift, new or upgrade.
+	 * @param string $variant gift, bundle, new or upgrade.
 	 *
 	 * @return array Notice data.
 	 */
 	private function get_notice_data( $id, $promo, $variant ) {
 		$text   = $promo['texts'][ $variant ];
-		$coupon = 'gift' !== $variant && ! empty( $promo['coupon']['code'] ) ? $promo['coupon']['code'] : '';
+		$coupon = in_array( $variant, array( 'new', 'upgrade' ), true ) && ! empty( $promo['coupon']['code'] ) ? $promo['coupon']['code'] : '';
 
 		if ( '' !== $coupon && ! empty( $promo['coupon']['texts'][ $variant ] ) ) {
 			$text = array_merge( $text, $promo['coupon']['texts'][ $variant ] );
@@ -279,6 +282,7 @@ class CrossPromo extends AbstractModule {
 
 		$keys = array(
 			'gift'    => array( 'claim', 'free' ),
+			'bundle'  => array( 'bundle' ),
 			'new'     => array( 'free', 'pro' ),
 			'upgrade' => array( 'pro' ),
 		);
@@ -316,8 +320,8 @@ class CrossPromo extends AbstractModule {
 	 * Get a button's label and destination.
 	 *
 	 * @param array  $promo   Promotion.
-	 * @param string $key     free, pro or claim.
-	 * @param string $variant gift, new or upgrade.
+	 * @param string $key     free, pro, claim or bundle.
+	 * @param string $variant gift, bundle, new or upgrade.
 	 *
 	 * @return array Empty when the button does not apply or the user may not use it.
 	 */
@@ -395,7 +399,7 @@ class CrossPromo extends AbstractModule {
 	 * Get the link that records a click or closes the notice.
 	 *
 	 * @param string $id   Promotion ID.
-	 * @param string $task free, pro, claim or dismiss.
+	 * @param string $task free, pro, claim, bundle or dismiss.
 	 *
 	 * @return string
 	 */
