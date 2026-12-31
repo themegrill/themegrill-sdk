@@ -51,6 +51,7 @@ final class Loader {
 		'logger',
 		'notification',
 		'announcements',
+		'cross_promo',
 		'licenser',
 		'updater',
 	];
@@ -78,6 +79,17 @@ final class Loader {
 			'one_time_offer'        => 'One time offer',
 			'time_left'             => '%s left',
 			'dont_show_again'       => 'Don\'t show again',
+		],
+		'cross_promo'   => [
+			'install'  => 'Install Free Version',
+			'try'      => 'Try the Free Version',
+			'activate' => 'Activate',
+			'pro'      => 'See Pro Plans',
+			'claim'    => 'Claim My Free Year',
+			'bundle'   => 'See the Bundle',
+			'copy'     => 'Copy',
+			'copied'   => 'Copied!',
+			'dismiss'  => 'Close this notice for good',
 		],
 		'uninstall'     => [
 			'heading_plugin' => 'Quick feedback before you go',
