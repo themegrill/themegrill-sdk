@@ -202,8 +202,8 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 			$rows[ "$side: Pro without license, competitor" ]              = array( $promo, $pro, '', array( $rival ), '', array() );
 			$rows[ "$side: Pro without license, target free" ]             = array( $promo, $pro, '', array( $target ), '', array() );
 			$rows[ "$side: free, competitor" ]                             = array( $promo, $free, '', array( $rival ), 'new', array( 'free', 'pro' ) );
-			$rows[ "$side: free, competitor and target free" ]             = array( $promo, $free, '', array( $rival, $target ), 'upgrade', array( 'pro' ) );
-			$rows[ "$side: free, target free" ]                            = array( $promo, $free, '', array( $target ), 'upgrade', array( 'pro' ) );
+			$rows[ "$side: free, competitor and target free" ]             = array( $promo, $free, '', array( $rival, $target ), '', array() );
+			$rows[ "$side: free, target free" ]                            = array( $promo, $free, '', array( $target ), '', array() );
 			$rows[ "$side: free with a leftover license, competitor" ]     = array( $promo, $free, $license, array( $rival ), 'new', array( 'free', 'pro' ) );
 			$rows[ "$side: free, nothing relevant" ]                       = array( $promo, $free, '', array( 'akismet' ), '', array() );
 			$rows[ "$side: source not on the site" ]                       = array( $promo, array(), '', array( $rival ), '', array() );
@@ -256,6 +256,19 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		$this->add_source( 'everest-forms/everest-forms.php' );
 		$this->activate( array( 'everest-forms', 'memberpress' ) );
 		$this->register( array( 'evf-to-urm' => $this->promo( $overrides ) ) );
+	}
+
+	/**
+	 * Settings that put a bundle on sale.
+	 */
+	private function with_bundle( $promo ) {
+		$promo['bundle_url']      = 'https://example.org/bundle/';
+		$promo['texts']['bundle'] = array(
+			'title'   => 'Bundle',
+			'message' => 'Bundle message',
+		);
+
+		return $promo;
 	}
 
 	private function shown() {
@@ -362,12 +375,8 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		}
 		$this->activate( array_merge( array_map( 'dirname', $sources ), $active ) );
 
-		$promo                    = $this->promo( array( 'claim_url' => '', 'bundle_url' => 'https://example.org/bundle/', 'coupon' => array( 'code' => 'TEST' ) ) );
-		$promo['texts']['bundle'] = array(
-			'title'   => 'Bundle',
-			'message' => 'Bundle message',
-		);
-		$this->register( array( 'evf-to-urm' => $promo ) );
+		$promo = $this->promo( array( 'claim_url' => '', 'coupon' => array( 'code' => 'TEST' ) ) );
+		$this->register( array( 'evf-to-urm' => $this->with_bundle( $promo ) ) );
 
 		$notice = ( new CrossPromo() )->get_notice();
 		$this->assertSame( $case, isset( $notice['case'] ) ? $notice['case'] : '' );
@@ -379,12 +388,12 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_bundle_without_texts_falls_back_to_upgrade() {
+	public function test_bundle_without_texts_shows_nothing() {
 		$this->add_source( 'everest-forms/everest-forms.php' );
 		$this->activate( array( 'everest-forms', 'user-registration' ) );
 		$this->register( array( 'evf-to-urm' => $this->promo( array( 'bundle_url' => 'https://example.org/bundle/' ) ) ) );
 
-		$this->assertSame( 'upgrade', ( new CrossPromo() )->get_notice()['case'] );
+		$this->assertFalse( $this->shown() );
 	}
 
 	public function test_coupon_and_its_texts_only_show_when_set() {
@@ -502,8 +511,8 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		$this->activate( array( 'everest-forms', 'user-registration', 'memberpress', 'contact-form-7' ) );
 		$this->register(
 			array(
-				'evf-to-urm' => $this->promo(),
-				'urm-to-evf' => $this->urm_promo(),
+				'evf-to-urm' => $this->with_bundle( $this->promo() ),
+				'urm-to-evf' => $this->with_bundle( $this->urm_promo() ),
 			)
 		);
 
@@ -522,8 +531,8 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 		$this->activate( array( 'everest-forms', 'user-registration' ) );
 		$this->register(
 			array(
-				'evf-to-urm' => $this->promo(),
-				'urm-to-evf' => $this->urm_promo(),
+				'evf-to-urm' => $this->with_bundle( $this->promo() ),
+				'urm-to-evf' => $this->with_bundle( $this->urm_promo() ),
 			)
 		);
 		remove_all_actions( 'admin_notices' );

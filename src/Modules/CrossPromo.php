@@ -214,9 +214,9 @@ class CrossPromo extends AbstractModule {
 			if ( ! empty( $promo['claim_url'] ) && ! empty( $promo['texts']['gift']['title'] ) && ! empty( $promo['texts']['gift']['message'] ) ) {
 				return 'gift';
 			}
-		} elseif ( ! empty( $promo['bundle_url'] ) && ! empty( $promo['texts']['bundle']['title'] ) && ! empty( $promo['texts']['bundle']['message'] ) && $has_target ) {
-			// Only without Pro, as a bundle would charge Pro users again for what they own.
-			return 'bundle';
+		} elseif ( $has_target ) {
+			// Sites with both free versions only ever get the bundle. Pro users do not, it would charge them again for what they own.
+			return ! empty( $promo['bundle_url'] ) && ! empty( $promo['texts']['bundle']['title'] ) && ! empty( $promo['texts']['bundle']['message'] ) ? 'bundle' : '';
 		}
 
 		return $has_target ? 'upgrade' : 'new';

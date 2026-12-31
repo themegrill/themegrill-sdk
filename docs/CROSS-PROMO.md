@@ -56,7 +56,7 @@ add_filter(
 | `pro_url` | Yes | Pricing page |
 | `triggers` | No | Folders of plugins that show a need for the target |
 | `claim_url` | No | Page where Pro users claim the gift. Without it, Pro users with a valid license get the free-user notice |
-| `bundle_url` | No | Page that sells both Pro editions together. Needs the `bundle` text. The coupon never shows with it |
+| `bundle_url` | No | Page that sells both Pro editions together. Needs the `bundle` text. Without them, sites with both free versions see nothing. The coupon never shows with it |
 | `coupon` | No | `code`, and `texts` that replace the normal ones while the coupon runs. Mention the discount only here |
 | `start`, `end` | No | First and last day, as `YYYY-MM-DD` in UTC |
 | `utm` | No | `campaign` and `medium`. Without them the links carry no tags |
@@ -77,7 +77,8 @@ The first matching row wins.
 | Pro, no valid license | Anything | Nothing, activating the license comes first | |
 | Pro, valid license, `claim_url` set | A trigger, or target free | `gift` | Claim, Try the free version |
 | Free, `bundle_url` set | Target free | `bundle` | See the bundle |
-| Any other | Target free | `upgrade` | See Pro plans |
+| Free | Target free | Nothing | |
+| Pro, valid license | Target free | `upgrade` | See Pro plans |
 | Any other | A trigger | `new` | Install free version, See Pro plans |
 
 The install button reads "Activate" when the target is installed but inactive, and is hidden when it is active or the user may not install plugins.
