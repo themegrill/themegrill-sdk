@@ -202,7 +202,7 @@ class Cross_Promo_Test extends WP_UnitTestCase {
 			$rows[ "$side: Pro without license, competitor" ]              = array( $promo, $pro, '', array( $rival ), '', array() );
 			$rows[ "$side: Pro without license, target free" ]             = array( $promo, $pro, '', array( $target ), '', array() );
 			$rows[ "$side: free, competitor" ]                             = array( $promo, $free, '', array( $rival ), 'new', array( 'free', 'pro' ) );
-			$rows[ "$side: free, competitor and target free" ]             = array( $promo, $free, '', array( $rival, $target ), 'new', array( 'pro' ) );
+			$rows[ "$side: free, competitor and target free" ]             = array( $promo, $free, '', array( $rival, $target ), 'upgrade', array( 'pro' ) );
 			$rows[ "$side: free, target free" ]                            = array( $promo, $free, '', array( $target ), 'upgrade', array( 'pro' ) );
 			$rows[ "$side: free with a leftover license, competitor" ]     = array( $promo, $free, $license, array( $rival ), 'new', array( 'free', 'pro' ) );
 			$rows[ "$side: free, nothing relevant" ]                       = array( $promo, $free, '', array( 'akismet' ), '', array() );

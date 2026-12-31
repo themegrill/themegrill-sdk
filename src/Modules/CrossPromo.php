@@ -199,7 +199,8 @@ class CrossPromo extends AbstractModule {
 		}
 
 		$has_trigger = ! empty( $promo['triggers'] ) && array_intersect( $promo['triggers'], $active );
-		if ( ! $has_trigger && ! in_array( $promo['target']['free'], $active, true ) ) {
+		$has_target  = in_array( $promo['target']['free'], $active, true );
+		if ( ! $has_trigger && ! $has_target ) {
 			return '';
 		}
 
@@ -213,12 +214,12 @@ class CrossPromo extends AbstractModule {
 			if ( ! empty( $promo['claim_url'] ) && ! empty( $promo['texts']['gift']['title'] ) && ! empty( $promo['texts']['gift']['message'] ) ) {
 				return 'gift';
 			}
-		} elseif ( ! empty( $promo['bundle_url'] ) && ! empty( $promo['texts']['bundle']['title'] ) && ! empty( $promo['texts']['bundle']['message'] ) && in_array( $promo['target']['free'], $active, true ) ) {
+		} elseif ( ! empty( $promo['bundle_url'] ) && ! empty( $promo['texts']['bundle']['title'] ) && ! empty( $promo['texts']['bundle']['message'] ) && $has_target ) {
 			// Only without Pro, as a bundle would charge Pro users again for what they own.
 			return 'bundle';
 		}
 
-		return $has_trigger ? 'new' : 'upgrade';
+		return $has_target ? 'upgrade' : 'new';
 	}
 
 	/**

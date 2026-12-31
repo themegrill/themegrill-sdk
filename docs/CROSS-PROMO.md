@@ -77,8 +77,8 @@ The first matching row wins.
 | Pro, no valid license | Anything | Nothing, activating the license comes first | |
 | Pro, valid license, `claim_url` set | A trigger, or target free | `gift` | Claim, Try the free version |
 | Free, `bundle_url` set | Target free | `bundle` | See the bundle |
-| Any other | A trigger | `new` | Install free version, See Pro plans |
 | Any other | Target free | `upgrade` | See Pro plans |
+| Any other | A trigger | `new` | Install free version, See Pro plans |
 
 The install button reads "Activate" when the target is installed but inactive, and is hidden when it is active or the user may not install plugins.
 
